@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <title>虛擬科學實驗室 - 焰色試驗 Virtual Lab - Flame Test</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background-color: #121212; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; }
+        
+        .control-bar { background: #1f1f1f; padding: 10px; display: flex; gap: 10px; flex-shrink: 0; border-bottom: 1px solid #333; align-items: center; }
+        .control-bar button { padding: 8px 15px; cursor: pointer; font-weight: bold; border-radius: 4px; border: none; background: #333; color: #fff; }
+        .control-bar button:hover { background: #444; }
+        
+        .lang-switch { margin-left: auto; background: #00d2ff !important; color: #000 !important; }
+
+        .main-container { display: flex; flex: 1; overflow: hidden; }
+        
+        .equipment-box { width: 280px; background: #1e1e1e; padding: 15px; border-right: 1px solid #333; overflow-y: auto; flex-shrink: 0; }
+        .category-title { font-size: 13px; color: #888; margin: 10px 0 5px 0; font-weight: bold; }
+        
+        .item-btn { display: block; width: 100%; background: #2d2d2d; color: #fff; padding: 10px; margin-bottom: 8px; cursor: pointer; text-align: left; border-radius: 4px; border: 1px solid #444; user-select: none; transition: all 0.2s; }
+        .item-btn:hover { background: #3d3d3d; border-color: #666; }
+        .item-btn.active { background: #00d2ff; color: #000; font-weight: bold; border-color: #fff; }
+        .item-btn span { display: block; font-size: 11px; opacity: 0.7; }
+        
+        /* Main Lab Stage */
+        .lab-stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: #0b0b0b !important; padding-bottom: 60px; }
+        
+        /* Bunsen Burner Container */
+        #burner-container { position: relative; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        #bunsen-burner { width: 60px; height: 130px; background: #485460; border-radius: 4px; position: relative; z-index: 2; box-shadow: inset 0 0 10px #000; }
+        
+        /* Flame */
+        #flame { width: 40px; height: 0px; position: absolute; bottom: 130px; left: 10px; border-radius: 50% 50% 20% 20%; transition: all 0.3s ease; z-index: 3; }
+        
+        /* Platinum Wire Tool */
+        #pt-wire-tool {
+            position: absolute;
+            bottom: 160px;
+            left: -80px; 
+            width: 80px;
+            height: 10px;
+            transition: all 0.4s ease;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+        }
+        #pt-wire-tool .handle { width: 50px; height: 8px; background: #888; border-radius: 4px; }
+        #pt-wire-tool .wire { width: 30px; height: 2px; background: #e0e0e0; }
+        
+        .wire-in-flame {
+            left: 0px !important;
+            bottom: 180px !important;
+            transform: rotate(-35deg);
+        }
+
+        .flame-off { height: 0px !important; background: transparent !important; }
+        .flame-luminous { height: 95px !important; background: orange !important; box-shadow: 0 0 25px yellow !important; }
+        .flame-non-luminous { height: 105px !important; background: #00d2ff !important; box-shadow: 0 0 30px #3a7bd5 !important; }
+        .flame-li { height: 105px !important; background: #ff1744 !important; box-shadow: 0 0 30px #ff5252 !important; }
+        .flame-na { height: 105px !important; background: #ffd700 !important; box-shadow: 0 0 30px #ffea00 !important; }
+        .flame-k { height: 105px !important; background: #e040fb !important; box-shadow: 0 0 30px #ea80fc !important; }
+        .flame-ca { height: 105px !important; background: #dd2c00 !important; box-shadow: 0 0 30px #ff6e40 !important; }
+        .flame-cu { height: 105px !important; background: #00e676 !important; box-shadow: 0 0 30px #69f0ae !important; }
+        .flame-fe { height: 105px !important; background: #ffab00 !important; box-shadow: 0 0 25px #ffe082 !important; }
+        .flame-mg { height: 115px !important; background: #ffffff !important; box-shadow: 0 0 60px #ffffff !important; }
+
+        #result-display { margin-top: 20px; padding: 12px 20px; background: #1e1e1e; border: 1px solid #333; border-radius: 6px; font-size: 14px; font-weight: bold; color: #fff; min-width: 450px; text-align: center; z-index: 5; }
+
+        /* Right Panel */
+        .right-panel { width: 320px; background: #1e1e1e; padding: 15px; border-left: 1px solid #333; overflow-y: auto; flex-shrink: 0; display: flex; flex-direction: column; gap: 15px; font-size: 13px; line-height: 1.5; color: #ccc; }
+        .right-panel h3 { margin: 0 0 5px 0; color: #00d2ff; font-size: 15px; }
+        .guide-box { background: #252525; padding: 12px; border-radius: 6px; border: 1px solid #333; }
+        .guide-box ol { padding-left: 20px; margin: 5px 0 0 0; }
+        
+        .question-box { background: #252525; padding: 12px; border-radius: 6px; border: 1px solid #333; }
+        .question-box label { display: block; margin-bottom: 8px; font-weight: bold; color: #fff; }
+        .question-box input { width: 100%; padding: 8px; background: #121212; border: 1px solid #444; color: #fff; border-radius: 4px; margin-bottom: 8px; }
+        .question-box button { width: 100%; padding: 6px; background: #00d2ff; color: #000; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; }
+        .question-box button:hover { background: #00b8d4; }
+        .feedback { font-size: 13px; margin-top: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <header class="control-bar">
+        <button id="air-hole-btn" onclick="toggleAirHole()">氣孔 (關) / Air Hole (Closed)</button>
+        <button id="gas-btn" onclick="toggleGas()">煤氣 (關) / Gas (Closed)</button>
+        <button id="ignite-btn" onclick="igniteBurner()">點火 / Ignite</button>
+        <button id="reset-btn" onclick="resetLab()">重置 / Reset</button>
+        <button class="lang-switch" onclick="toggleLanguage()">切換語言 / Switch Lang</button>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Equipment Box -->
+        <aside class="equipment-box">
+            <h3 id="eq-title">器材箱 (點擊選擇)</h3>
+            
+            <div class="category-title" id="cat-1">步驟 1 & 2：前處理</div>
+            <div class="item-btn" id="btn-water" onclick="selectStep('water')">
+                1. 清洗鉑絲線 (去離子水)
+                <span>1. Clean Pt Wire (Deionized Water)</span>
+            </div>
+            <div class="item-btn" id="btn-hcl" onclick="selectStep('hcl')">
+                2. 清洗鉑絲線 (濃鹽酸)
+                <span>2. Clean Pt Wire (Conc. HCl)</span>
+            </div>
+            
+            <div class="category-title" id="cat-2">步驟 3：金屬鹽試樣</div>
+            <div class="item-btn" id="btn-li" onclick="selectStep('li')">鋰鹽 (Li)<span>Lithium Salt (Li)</span></div>
+            <div class="item-btn" id="btn-na" onclick="selectStep('na')">鈉鹽 (Na)<span>Sodium Salt (Na)</span></div>
+            <div class="item-btn" id="btn-k" onclick="selectStep('k')">鉀鹽 (K)<span>Potassium Salt (K)</span></div>
+            <div class="item-btn" id="btn-ca" onclick="selectStep('ca')">鈣鹽 (Ca)<span>Calcium Salt (Ca)</span></div>
+            <div class="item-btn" id="btn-cu" onclick="selectStep('cu')">銅鹽 (Cu)<span>Copper Salt (Cu)</span></div>
+            <div class="item-btn" id="btn-fe" onclick="selectStep('fe')">鐵鹽 (Fe)<span>Iron Salt (Fe)</span></div>
+            <div class="item-btn" id="btn-mg" onclick="selectStep('mg')">鎂鹽 (Mg)<span>Magnesium Salt (Mg)</span></div>
+        </aside>
+
+        <!-- Main Lab Stage -->
+        <main class="lab-stage">
+            <div id="burner-container" onclick="putIntoFlame()">
+                <div id="pt-wire-tool">
+                    <div class="handle"></div>
+                    <div class="wire" title="Pt wire"></div>
+                </div>
+                <div id="flame" class="flame-off"></div>
+                <div id="bunsen-burner"></div>
+            </div>
+            <div id="result-display">請順序點擊：1. 煤氣 (開) -> 2. 點火 | 1. Turn on Gas -> 2. Ignite</div>
+        </main>
+
+        <!-- Right Panel (Guide + Challenge) -->
+        <aside class="right-panel">
+            <h3 id="guide-title">實驗指引 (DSE 標準)</h3>
+            <div class="guide-box">
+                <ol id="guide-content">
+                    <li>點擊上方開啟煤氣與點火。<br><small style="color:#888;">Turn on gas and ignite.</small></li>
+                    <li><b>必須開啓氣孔</b>轉為無光焰（藍焰），避免干擾！<br><small style="color:#888;">Open air hole for non-luminous flame.</small></li>
+                    <li>Step 1：點擊左側去離子水清洗，再點火焰。<br><small style="color:#888;">Click DI water, then flame.</small></li>
+                    <li>Step 2：點擊左側濃鹽酸清洗，再點火焰灼燒。<br><small style="color:#888;">Click conc. HCl, then burn in flame.</small></li>
+                    <li>Step 3：點擊左側金屬鹽，再點火焰觀測。<br><small style="color:#888;">Click metal salt, then observe in flame.</small></li>
+                </ol>
+            </div>
+
+            <h3 id="challenge-title">實驗挑戰</h3>
+            <div class="question-box">
+                <label id="q-label">請輸入當前燃燒的焰色 (中/英皆可)：</label>
+                <input type="text" id="answer-input" placeholder="例如：金黃色 / golden yellow...">
+                <button id="sub-btn" onclick="checkAnswer()">提交答案</button>
+                <div id="feedback-msg" class="feedback"></div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        let currentLang = 'zh'; // 'zh' or 'en'
+        let isGasOn = false;
+        let isAirHoleOpen = false;
+        let isIgnited = false;
+        
+        let selectedAction = null;
+        let cleaningStage = 0;   
+        let currentSample = null;
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            updateTexts();
+        }
+
+        function updateTexts() {
+            document.getElementById('gas-btn').innerText = isGasOn 
+                ? (currentLang === 'zh' ? "煤氣 (開)" : "Gas (Open)") 
+                : (currentLang === 'zh' ? "煤氣 (關)" : "Gas (Closed)");
+            
+            document.getElementById('air-hole-btn').innerText = isAirHoleOpen 
+                ? (currentLang === 'zh' ? "氣孔 (開)" : "Air Hole (Open)") 
+                : (currentLang === 'zh' ? "氣孔 (關)" : "Air Hole (Closed)");
+            
+            document.getElementById('ignite-btn').innerText = isIgnited 
+                ? (currentLang === 'zh' ? "熄滅" : "Extinguish") 
+                : (currentLang === 'zh' ? "點火" : "Ignite");
+
+            document.getElementById('eq-title').innerText = currentLang === 'zh' ? "器材箱 (點擊選擇)" : "Equipment (Click to Select)";
+            document.getElementById('cat-1').innerText = currentLang === 'zh' ? "步驟 1 & 2：前處理" : "Steps 1 & 2: Pre-treatment";
+            document.getElementById('cat-2').innerText = currentLang === 'zh' ? "步驟 3：金屬鹽試樣" : "Step 3: Metal Salt Samples";
+            document.getElementById('guide-title').innerText = currentLang === 'zh' ? "實驗指引 (DSE 標準)" : "Experiment Guide (DSE Standard)";
+            document.getElementById('challenge-title').innerText = currentLang === 'zh' ? "實驗挑戰" : "Experiment Challenge";
+            document.getElementById('q-label').innerText = currentLang === 'zh' ? "請輸入當前燃燒的焰色 (中/英皆可)：" : "Enter observed flame color (CN/EN):";
+            document.getElementById('sub-btn').innerText = currentLang === 'zh' ? "提交答案" : "Submit Answer";
+        }
+
+        function toggleGas() {
+            isGasOn = !isGasOn;
+            if (!isGasOn && isIgnited) {
+                isIgnited = false;
+            }
+            updateTexts();
+            updateFlame();
+        }
+
+        function toggleAirHole() {
+            isAirHoleOpen = !isAirHoleOpen;
+            updateTexts();
+            updateFlame();
+        }
+
+        function igniteBurner() {
+            if (!isGasOn) {
+                alert(currentLang === 'zh' ? "請先開啟煤氣！" : "Please turn on the gas first!");
+                return;
+            }
+            isIgnited = !isIgnited;
+            updateTexts();
+            updateFlame();
+        }
+
+        function selectStep(type) {
+            document.querySelectorAll('.item-btn').forEach(btn => btn.classList.remove('active'));
+            selectedAction = type;
+            document.getElementById(`btn-${type}`).classList.add('active');
+
+            if (type === 'water') {
+                cleaningStage = 1;
+                document.getElementById('result-display').innerText = currentLang === 'zh' ? "【已選擇】去離子水清洗。請點擊本生燈火焰。" : "[Selected] DI water cleaning. Click the flame.";
+            } else if (type === 'hcl') {
+                if (cleaningStage < 1) alert(currentLang === 'zh' ? "建議先完成去離子水清洗！" : "Hint: Clean with DI water first!");
+                cleaningStage = 2;
+                document.getElementById('result-display').innerText = currentLang === 'zh' ? "【已選擇】濃鹽酸清洗。請點擊本生燈火焰灼燒。" : "[Selected] Conc. HCl cleaning. Click the flame to burn.";
+            } else {
+                if (cleaningStage < 2) alert(currentLang === 'zh' ? "提示：未完整清洗鉑絲線，火焰可能受干擾！" : "Warning: Wire not fully cleaned, impurities may interfere!");
+                currentSample = type;
+                document.getElementById('result-display').innerText = currentLang === 'zh' ? `【已選擇】金屬鹽試樣。請點擊火焰放入觀察！` : `[Selected] Metal salt sample. Click the flame to test!`;
+            }
+        }
+
+        function putIntoFlame() {
+            if (!isIgnited) {
+                alert(currentLang === 'zh' ? "本生燈尚未點燃！" : "The burner is not lit yet!");
+                return;
+            }
+
+            if (currentSample && !isAirHoleOpen) {
+                alert(currentLang === 'zh' ? "【DSE 扣分提醒】氣孔關閉時的黃色光焰會嚴重干擾焰色觀察！請打開氣孔。" : "[DSE Warning] Luminous yellow flame interferes with flame test! Please open the air hole.");
+            }
+
+            const wireTool = document.getElementById('pt-wire-tool');
+            wireTool.classList.add('wire-in-flame');
+
+            setTimeout(() => {
+                if (selectedAction === 'water') {
+                    document.getElementById('result-display').innerText = currentLang === 'zh' ? "步驟 1 完成：已用去離子水清洗。" : "Step 1 Complete: Rinsed with DI water.";
+                    selectedAction = null;
+                    document.querySelectorAll('.item-btn').forEach(btn => btn.classList.remove('active'));
+                } else if (selectedAction === 'hcl') {
+                    document.getElementById('result-display').innerText = currentLang === 'zh' ? "步驟 2 完成：已用濃鹽酸灼燒乾淨！" : "Step 2 Complete: Cleaned with conc. HCl and burned!";
+                    selectedAction = null;
+                    document.querySelectorAll('.item-btn').forEach(btn => btn.classList.remove('active'));
+                    updateFlame();
+                } else if (currentSample) {
+                    updateFlame();
+                } else {
+                    document.getElementById('result-display').innerText = currentLang === 'zh' ? "請先從左側選擇清洗步驟或金屬鹽！" : "Please select a cleaning step or metal salt first!";
+                }
+                
+                setTimeout(() => {
+                    if(!currentSample) wireTool.classList.remove('wire-in-flame');
+                }, 1000);
+
+            }, 300);
+        }
+
+        function updateFlame() {
+            const flame = document.getElementById('flame');
+            flame.className = ""; 
+            document.getElementById('feedback-msg').innerText = ""; 
+
+            if (!isIgnited) {
+                flame.classList.add('flame-off');
+                document.getElementById('result-display').innerText = currentLang === 'zh' ? "本生燈已熄滅" : "Bunsen burner is extinguished.";
+                return;
+            }
+
+            if (currentSample && cleaningStage >= 2) {
+                flame.classList.add(`flame-${currentSample}`);
+                document.getElementById('result-display').innerText = currentLang === 'zh' ? `正在燃燒試樣中... ${!isAirHoleOpen ? '（警告：氣孔未開！）' : ''}` : `Testing sample... ${!isAirHoleOpen ? '(Warning: Air hole closed!)' : ''}`;
+            } else {
+                if (isAirHoleOpen) {
+                    flame.classList.add('flame-non-luminous');
+                } else {
+                    flame.classList.add('flame-luminous');
+                }
+                document.getElementById('result-display').innerText = currentLang === 'zh' ? "本生燈燃燒中" : "Bunsen burner is burning.";
+            }
+        }
+
+        function checkAnswer() {
+            if (!currentSample || cleaningStage < 2) {
+                alert(currentLang === 'zh' ? "請先完成清洗並放入金屬鹽試樣！" : "Please complete cleaning and test a metal salt first!");
+                return;
+            }
+
+            const userAns = document.getElementById('answer-input').value.toLowerCase().trim();
+            const feedback = document.getElementById('feedback-msg');
+
+            const validAnswers = {
+                "li": ["深紅", "紅", "crimson", "red"],
+                "na": ["金黃", "黃", "gold", "yellow", "golden yellow"],
+                "k": ["淡紫", "紫", "lilac", "purple", "violet"],
+                "ca": ["磚紅", "紅", "brick-red", "brick red", "red"],
+                "cu": ["藍綠", "綠", "blue-green", "blue green", "green"],
+                "fe": ["金黃", "黃", "gold", "yellow", "火星", "spark"],
+                "mg": ["白", "耀眼白", "white", "blinding white"]
+            };
+
+            const accepted = validAnswers[currentSample] || [];
+            let isCorrect = accepted.some(keyword => userAns.includes(keyword));
+
+            if (isCorrect) {
+                feedback.style.color = "#00e676";
+                feedback.innerText = currentLang === 'zh' ? "答對了！觀察非常準確！" : "Correct! Excellent observation!";
+            } else {
+                feedback.style.color = "#ff5252";
+                feedback.innerText = currentLang === 'zh' ? "答錯囉！請再仔細觀察火焰顏色。" : "Incorrect. Please observe the color carefully.";
+            }
+        }
+
+        function resetLab() {
+            isGasOn = false;
+            isAirHoleOpen = false;
+            isIgnited = false;
+            selectedAction = null;
+            cleaningStage = 0;
+            currentSample = null;
+            document.getElementById('pt-wire-tool').classList.remove('wire-in-flame');
+            document.getElementById('answer-input').value = "";
+            document.getElementById('feedback-msg').innerText = "";
+            document.querySelectorAll('.item-btn').forEach(btn => btn.classList.remove('active'));
+            updateTexts();
+            updateFlame();
+        }
+    </script>
+</body>
+</html>
